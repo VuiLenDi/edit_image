@@ -28,6 +28,11 @@ async function setRange(page, selector, value) {
   }, value);
 }
 
+async function layerMetrics(page, index) {
+  await page.locator('.layer-select').nth(index).click();
+  return Object.fromEntries(await Promise.all(['pos-x', 'pos-y', 'obj-width', 'obj-height'].map(async id => [id, Number(await page.locator(`#${id}`).inputValue())])));
+}
+
 async function openExportDialog(page) {
   await page.locator('#export').click();
   await expect(page.locator('#export-dialog')).toBeVisible();
@@ -149,6 +154,134 @@ test('dragging a layer row reorders the stack and supports undo', async ({ page 
   expect((await exportedImage(page)).center).toEqual([0, 255, 0, 255]);
   await page.locator('#redo').click();
   await expect(page.locator('.layer-caption strong').nth(0)).toHaveText('middle.png');
+});
+
+test('sorts selected layers by name without changing unselected layer positions', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  await upload(page, 'base.png', '#ff0000', 100, 100);
+  await upload(page, 'alpha.png', '#0000ff', 100, 100);
+  await upload(page, 'charlie.png', '#00ff00', 100, 100);
+  await page.locator('.layer-select').nth(0).click();
+  await page.locator('.layer-select').nth(1).click({ modifiers: ['Control'] });
+  await expect(page.locator('#sort-layers-az')).toBeEnabled();
+  await page.locator('#sort-layers-az').click();
+  await expect(page.locator('.layer-caption strong')).toHaveText(['alpha.png', 'charlie.png', 'base.png']);
+
+  await page.locator('#sort-layers-za').click();
+  await expect(page.locator('.layer-caption strong')).toHaveText(['charlie.png', 'alpha.png', 'base.png']);
+  await page.locator('#undo').click();
+  await expect(page.locator('.layer-caption strong')).toHaveText(['alpha.png', 'charlie.png', 'base.png']);
+});
+
+test('applies shared size and opacity edits to every selected layer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  await upload(page, 'wide.png', '#ff0000', 100, 50);
+  await upload(page, 'tall.png', '#0000ff', 50, 100);
+  await page.locator('.layer-select').nth(0).click();
+  await page.locator('.layer-select').nth(1).click({ modifiers: ['Control'] });
+  await expect(page.locator('#properties')).toBeVisible();
+  await expect(page.locator('#multi-selection-note')).toContainText('2 lớp');
+  await expect(page.locator('#obj-width')).toHaveValue('');
+
+  await page.locator('#obj-width').fill('300');
+  await page.locator('#obj-width').press('Tab');
+  for (const index of [0, 1]) {
+    const metrics = await layerMetrics(page, index);
+    expect(metrics['obj-width']).toBe(300);
+  }
+
+  await page.locator('.layer-select').nth(0).click();
+  await page.locator('.layer-select').nth(1).click({ modifiers: ['Control'] });
+  await setRange(page, '#opacity', 40);
+  for (const index of [0, 1]) {
+    await page.locator('.layer-select').nth(index).click();
+    await expect(page.locator('#opacity')).toHaveValue('40');
+  }
+});
+
+test('arranges selected layers and expands the canvas to contain them with undo', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  await upload(page, 'base.png', '#ff0000', 100, 100);
+  await upload(page, 'overlay.png', '#0000ff', 100, 100);
+  const selectBoth = async () => {
+    await page.locator('.layer-select').nth(0).click();
+    await page.locator('.layer-select').nth(1).click({ modifiers: ['Control'] });
+    await expect(page.locator('#arrange-layers-horizontal')).toBeEnabled();
+  };
+  await selectBoth();
+
+  await page.locator('#arrange-layers-horizontal').click();
+  const horizontalWidth = Number(await page.locator('#canvas-width').inputValue());
+  expect(horizontalWidth).toBeGreaterThan(100);
+  const horizontalFirst = await layerMetrics(page, 0);
+  const horizontalSecond = await layerMetrics(page, 1);
+  expect(Math.abs(horizontalSecond['pos-x'] - horizontalFirst['pos-x'] - horizontalFirst['obj-width'])).toBeLessThan(2);
+  expect((await exportedImage(page)).width).toBe(horizontalWidth);
+
+  await page.locator('#undo').click();
+  await expect(page.locator('#canvas-width')).toHaveValue('100');
+  await selectBoth();
+  await page.locator('#arrange-layers-vertical').click();
+  expect(Number(await page.locator('#canvas-height').inputValue())).toBeGreaterThan(100);
+  const verticalFirst = await layerMetrics(page, 0);
+  const verticalSecond = await layerMetrics(page, 1);
+  expect(Math.abs(verticalSecond['pos-y'] - verticalFirst['pos-y'] - verticalFirst['obj-height'])).toBeLessThan(2);
+
+  await page.locator('#undo').click();
+  await expect(page.locator('#canvas-height')).toHaveValue('100');
+  await selectBoth();
+  await page.locator('#arrange-layers-diagonal-up').click();
+  const diagonalHeight = Number(await page.locator('#canvas-height').inputValue());
+  expect(diagonalHeight).toBeGreaterThan(100);
+  expect(Number(await page.locator('#canvas-width').inputValue())).toBeGreaterThan(100);
+  const upFirst = await layerMetrics(page, 0);
+  const upSecond = await layerMetrics(page, 1);
+  expect(Math.abs(upSecond['pos-x'] - upFirst['pos-x'] - upFirst['obj-width'])).toBeLessThan(2);
+  expect(Math.abs(upSecond['pos-y'] + upSecond['obj-height'] - upFirst['pos-y'])).toBeLessThan(2);
+  expect(await exportedImage(page, '#ff0000')).toMatchObject({ height: diagonalHeight });
+  expect((await exportedImage(page, '#0000ff')).matchingPixels).toBeGreaterThan(0);
+
+  await page.locator('#undo').click();
+  await selectBoth();
+  await page.locator('#arrange-layers-diagonal-down').click();
+  expect(Number(await page.locator('#canvas-width').inputValue())).toBeGreaterThan(100);
+  expect(Number(await page.locator('#canvas-height').inputValue())).toBeGreaterThan(100);
+  const downFirst = await layerMetrics(page, 0);
+  const downSecond = await layerMetrics(page, 1);
+  expect(Math.abs(downSecond['pos-x'] - downFirst['pos-x'] - downFirst['obj-width'])).toBeLessThan(2);
+  expect(Math.abs(downSecond['pos-y'] - downFirst['pos-y'] - downFirst['obj-height'])).toBeLessThan(2);
+});
+
+test('applies every additional layout preset to selected layers and supports undo', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  await upload(page, 'wide.png', '#ff0000', 100, 80);
+  await upload(page, 'tall.png', '#0000ff', 50, 100);
+  await upload(page, 'square.png', '#00ff00', 80, 80);
+  const selectAll = async () => {
+    await page.locator('.layer-select').nth(0).click();
+    await page.locator('.layer-select').nth(1).click({ modifiers: ['Control'] });
+    await page.locator('.layer-select').nth(2).click({ modifiers: ['Control'] });
+    await expect(page.locator('#apply-layer-layout')).toBeEnabled();
+  };
+  for (const layout of ['square-grid', 'rectangle-grid', 'masonry', 'strip', 'stack', 'fan', 'circle', 'staircase', 'collage']) {
+    await selectAll();
+    await page.locator('#layer-layout-preset').selectOption(layout);
+    const needsColumns = layout === 'rectangle-grid' || layout === 'masonry';
+    if (needsColumns) {
+      await expect(page.locator('#layout-columns-field')).toBeVisible();
+      await page.locator('#layout-columns').fill('2');
+    } else await expect(page.locator('#layout-columns-field')).toBeHidden();
+    await page.locator('#apply-layer-layout').click();
+    await expect(page.locator('#layer-count')).toHaveText('3');
+    await expect(page.locator('#undo')).toBeEnabled();
+    await page.locator('#undo').click();
+    await expect(page.locator('#canvas-width')).toHaveValue('100');
+    await expect(page.locator('#canvas-height')).toHaveValue('80');
+  }
 });
 
 test('image adjustments are per-layer, tonal, resettable and reversible', async ({ page }) => {
