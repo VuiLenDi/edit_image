@@ -67,6 +67,15 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <div class="layer-align-tools">${tool('align-layers-left', 'align-horizontal-justify-start', 'Canh trái các lớp')}${tool('align-layers-center', 'align-horizontal-justify-center', 'Canh giữa ngang các lớp')}${tool('align-layers-right', 'align-horizontal-justify-end', 'Canh phải các lớp')}${tool('align-layers-top', 'align-vertical-justify-start', 'Canh trên các lớp')}${tool('align-layers-middle', 'align-vertical-justify-center', 'Canh giữa dọc các lớp')}${tool('align-layers-bottom', 'align-vertical-justify-end', 'Canh dưới các lớp')}</div>
         <button id="align-layers-center-both" class="button align-canvas-center" title="Đặt từng lớp vào chính giữa khung ảnh">${icon('crosshair')} Chính giữa khung ảnh</button>
       </section>
+      <section class="layer-arrangement" aria-label="Sắp xếp lớp đã chọn">
+        <h2>Sắp xếp lớp</h2>
+        <div class="layer-sort-tools"><button id="sort-layers-az" class="button" type="button" title="Sắp xếp layer đã chọn theo tên A–Z">A–Z</button><button id="sort-layers-za" class="button" type="button" title="Sắp xếp layer đã chọn theo tên Z–A">Z–A</button></div>
+        <div class="layer-layout-tools"><button id="arrange-layers-vertical" class="button" type="button" title="Xếp các layer đã chọn theo chiều dọc">Dọc</button><button id="arrange-layers-horizontal" class="button" type="button" title="Xếp các layer đã chọn theo chiều ngang">Ngang</button><button id="arrange-layers-diagonal-up" class="button" type="button" title="Xếp các layer đã chọn theo đường chéo đi lên">Xéo ↗</button><button id="arrange-layers-diagonal-down" class="button" type="button" title="Xếp các layer đã chọn theo đường chéo đi xuống">Xéo ↘</button></div>
+        <label class="layout-preset-label">Bố cục<select id="layer-layout-preset"><option value="square-grid">Lưới vuông</option><option value="rectangle-grid">Lưới chữ nhật</option><option value="masonry">Masonry</option><option value="strip">Dải ảnh</option><option value="stack">Xếp chồng</option><option value="fan">Xòe quạt</option><option value="circle">Vòng tròn</option><option value="staircase">Bậc thang</option><option value="collage">Khung collage</option></select></label>
+        <label id="layout-columns-field" class="layout-columns-field" hidden>Số cột<input id="layout-columns" type="number" min="1" max="12" value="3" /></label>
+        <button id="apply-layer-layout" class="button apply-layer-layout" type="button">Áp dụng bố cục</button>
+        <p>Khung ảnh tự mở rộng để chứa tất cả layer.</p>
+      </section>
       <section class="document-section"><h2>Khung ảnh</h2><div class="two-fields"><label>Rộng <span>px</span><input id="canvas-width" type="number" min="1" max="8192" value="1200" /></label><label>Cao <span>px</span><input id="canvas-height" type="number" min="1" max="8192" value="800" /></label></div><label class="background-row">Nền ảnh <input id="background" type="color" value="#ffffff" aria-label="Màu nền ảnh" /></label><label class="checkbox-row"><input id="transparent" type="checkbox" checked /> Nền trong suốt</label></section>
     </aside>
     <section class="workspace" aria-label="Vùng chỉnh ảnh">
@@ -80,7 +89,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="panel-title"><h2>Thuộc tính</h2>${icon('sliders-horizontal')}</div>
       <div id="nothing-selected" class="nothing-selected">${icon('mouse-pointer-2')}<p>Chưa chọn đối tượng</p></div>
       <div id="properties" hidden>
-        <section class="property-section"><label>Tên lớp<input id="layer-name" type="text" maxlength="100" /></label><div class="two-fields"><label>X<input id="pos-x" type="number" /></label><label>Y<input id="pos-y" type="number" /></label></div><div class="two-fields"><label>Rộng <span>px</span><input id="obj-width" type="number" min="1" /></label><label>Cao <span>px</span><input id="obj-height" type="number" min="1" /></label></div><label>Xoay <span>°</span><input id="rotation" type="number" min="-360" max="360" /></label><div class="rotation-presets" role="group" aria-label="Xoay nhanh"><button id="rotate-90" class="rotation-preset-button" type="button" title="Xoay đến 90 độ">90°</button><button id="rotate-minus-90" class="rotation-preset-button" type="button" title="Xoay đến -90 độ">−90°</button><button id="rotate-180" class="rotation-preset-button" type="button" title="Xoay đến 180 độ">180°</button><button id="rotate-reset" class="rotation-preset-button" type="button" title="Đặt góc xoay về 0 độ">0°</button></div><label class="range-label">Độ trong suốt <output id="opacity-value">100%</output><input id="opacity" type="range" min="0" max="100" value="100" /></label></section>
+        <section class="property-section"><p id="multi-selection-note" class="multi-selection-note" hidden></p><label id="layer-name-field">Tên lớp<input id="layer-name" type="text" maxlength="100" /></label><div class="two-fields"><label>X<input id="pos-x" type="number" /></label><label>Y<input id="pos-y" type="number" /></label></div><div class="two-fields"><label>Rộng <span>px</span><input id="obj-width" type="number" min="1" /></label><label>Cao <span>px</span><input id="obj-height" type="number" min="1" /></label></div><label>Xoay <span>°</span><input id="rotation" type="number" min="-360" max="360" /></label><div class="rotation-presets" role="group" aria-label="Xoay nhanh"><button id="rotate-90" class="rotation-preset-button" type="button" title="Xoay đến 90 độ">90°</button><button id="rotate-minus-90" class="rotation-preset-button" type="button" title="Xoay đến -90 độ">−90°</button><button id="rotate-180" class="rotation-preset-button" type="button" title="Xoay đến 180 độ">180°</button><button id="rotate-reset" class="rotation-preset-button" type="button" title="Đặt góc xoay về 0 độ">0°</button></div><label class="range-label">Độ trong suốt <output id="opacity-value">100%</output><input id="opacity" type="range" min="0" max="100" value="100" /></label></section>
         <section id="image-properties" class="property-section" hidden>
           <h2>Điều chỉnh ảnh</h2>
           <div class="adjustment-presets"><h3>Preset</h3><div id="image-presets" class="preset-list">${adjustmentPresets.map(preset => `<button class="preset-button" type="button" data-preset="${preset.id}" aria-pressed="false">${preset.label}</button>`).join('')}</div></div>
@@ -459,10 +468,15 @@ async function mergeSelectedLayers() {
 function renderProperties() {
   const objects = selectedObjects();
   const object = objects.length === 1 ? objects[0] : undefined;
-  element('properties').hidden = !object;
-  element('nothing-selected').hidden = !!object;
+  const multiple = objects.length > 1;
+  const editable = objects.length > 0 && !busy && objects.every(layer => layer.selectable);
+  element('properties').hidden = objects.length === 0;
+  element('nothing-selected').hidden = objects.length > 0;
   element('nothing-selected').querySelector('p')!.textContent = objects.length > 1 ? `${objects.length} lớp được chọn` : 'Chưa chọn đối tượng';
   element('selection-label').textContent = objects.length > 1 ? `${objects.length} lớp được chọn` : object?.layerName || 'Chưa chọn lớp';
+  element('multi-selection-note').hidden = !multiple;
+  element('multi-selection-note').textContent = `Thuộc tính bên dưới sẽ áp dụng cho ${objects.length} lớp đang chọn.`;
+  element('layer-name-field').hidden = multiple;
   input('duplicate').disabled = objects.length !== 1 || busy;
   input('delete').disabled = objects.length === 0 || busy;
   element('image-properties').hidden = !(object instanceof FabricImage);
@@ -473,20 +487,34 @@ function renderProperties() {
   input('brush-color').disabled = busy;
   input('brush-width').disabled = busy;
   for (const id of ['raise', 'lower']) input(id).disabled = objects.length !== 1 || busy;
-  for (const id of ['rotate-90', 'rotate-minus-90', 'rotate-180', 'rotate-reset']) input(id).disabled = objects.length !== 1 || busy || !objects[0].selectable;
+  for (const id of ['rotate-90', 'rotate-minus-90', 'rotate-180', 'rotate-reset']) input(id).disabled = !editable;
+  for (const id of ['pos-x', 'pos-y', 'obj-width', 'obj-height', 'rotation', 'opacity']) input(id).disabled = !editable;
   const alignToCanvas = element<HTMLSelectElement>('alignment-target').value === 'canvas';
   for (const alignment of alignments) {
     element<HTMLButtonElement>(`align-layers-${alignment}`).disabled = busy || objects.some(layer => !layer.selectable) || objects.length < (alignToCanvas ? 1 : 2) || (alignment === 'center-both' && !alignToCanvas);
   }
   element('align-layers-center-both').hidden = !alignToCanvas;
-  if (!object) return;
+  for (const id of ['sort-layers-az', 'sort-layers-za', 'arrange-layers-vertical', 'arrange-layers-horizontal', 'arrange-layers-diagonal-up', 'arrange-layers-diagonal-down']) {
+    element<HTMLButtonElement>(id).disabled = busy || objects.length < 2 || objects.some(layer => !layer.selectable);
+  }
+  element<HTMLButtonElement>('apply-layer-layout').disabled = busy || objects.length < 2 || objects.some(layer => !layer.selectable);
+  element('layout-columns-field').hidden = !['rectangle-grid', 'masonry'].includes(element<HTMLSelectElement>('layer-layout-preset').value);
+  input('layout-columns').max = String(Math.max(1, Math.min(12, objects.length)));
+  if (!objects.length) return;
+  const sharedValue = (values: number[]) => values.every(value => Math.round(value) === Math.round(values[0])) ? String(Math.round(values[0])) : '';
+  const positions = objects.map(layer => object ? { x: layer.left, y: layer.top } : layer.getXY());
   const values: Record<string, string | number> = {
-    'layer-name': object.layerName || '', 'pos-x': Math.round(object.left), 'pos-y': Math.round(object.top),
-    'obj-width': Math.round(object.getScaledWidth()), 'obj-height': Math.round(object.getScaledHeight()),
-    rotation: Math.round(object.angle), opacity: Math.round(object.opacity * 100),
+    'pos-x': object ? Math.round(object.left) : sharedValue(positions.map(position => position.x)),
+    'pos-y': object ? Math.round(object.top) : sharedValue(positions.map(position => position.y)),
+    'obj-width': object ? Math.round(object.getScaledWidth()) : sharedValue(objects.map(layer => layer.getScaledWidth())),
+    'obj-height': object ? Math.round(object.getScaledHeight()) : sharedValue(objects.map(layer => layer.getScaledHeight())),
+    rotation: object ? Math.round(object.angle) : sharedValue(objects.map(layer => layer.angle)),
+    opacity: Math.round(objects[0].opacity * 100),
   };
+  if (object) values['layer-name'] = object.layerName || '';
   for (const [id, value] of Object.entries(values)) if (document.activeElement !== element(id)) input(id).value = String(value);
-  element('opacity-value').textContent = `${Math.round(object.opacity * 100)}%`;
+  const opacities = objects.map(layer => Math.round(layer.opacity * 100));
+  element('opacity-value').textContent = opacities.every(value => value === opacities[0]) ? `${opacities[0]}%` : 'Khác nhau';
   element('text-properties').hidden = !isText(object);
   if (object instanceof FabricImage) {
     const values = readImageAdjustments(object);
@@ -537,6 +565,16 @@ function changeObject(update: (object: Layer) => void, save = true) {
   if (save) record();
   render();
 }
+function changeSelectedObjects(update: (object: Layer) => void, save = true) {
+  const objects = selectedObjects();
+  if (!objects.length || busy || objects.some(object => !object.selectable)) return;
+  canvas.discardActiveObject();
+  objects.forEach(object => { update(object); object.setCoords(); });
+  setSelectedObjects(objects);
+  canvas.requestRenderAll();
+  if (save) record();
+  render();
+}
 function alignSelected(alignment: Alignment) {
   const objects = selectedObjects();
   const alignToCanvas = element<HTMLSelectElement>('alignment-target').value === 'canvas';
@@ -560,6 +598,176 @@ function alignSelected(alignment: Alignment) {
     object.setCoords();
   });
   setSelectedObjects(objects);
+  canvas.requestRenderAll();
+  record();
+  render();
+}
+function sortSelectedLayers(direction: 1 | -1) {
+  const selected = selectedObjects();
+  if (busy || selected.length < 2 || selected.some(object => !object.selectable)) return;
+  const visualOrder = (canvas.getObjects() as Layer[]).reverse();
+  const selectedSet = new Set(selected);
+  const sorted = visualOrder.filter(object => selectedSet.has(object)).sort((first, second) =>
+    (first.layerName || 'Lớp').localeCompare(second.layerName || 'Lớp', 'vi', { numeric: true, sensitivity: 'base' }) * direction,
+  );
+  let sortedIndex = 0;
+  const nextOrder = visualOrder.map(object => selectedSet.has(object) ? sorted[sortedIndex++] : object);
+  if (nextOrder.every((object, index) => object === visualOrder[index])) return;
+  canvas.discardActiveObject();
+  nextOrder.reverse().forEach((object, index) => canvas.moveObjectTo(object, index));
+  setSelectedObjects(selected);
+  canvas.requestRenderAll();
+  record();
+  render();
+}
+type LayerLayout = 'vertical' | 'horizontal' | 'diagonal-up' | 'diagonal-down' | 'square-grid' | 'rectangle-grid' | 'masonry' | 'strip' | 'stack' | 'fan' | 'circle' | 'staircase' | 'collage';
+const presetLayouts: Record<string, LayerLayout> = {
+  'square-grid': 'square-grid', 'rectangle-grid': 'rectangle-grid', masonry: 'masonry', strip: 'strip',
+  stack: 'stack', fan: 'fan', circle: 'circle', staircase: 'staircase', collage: 'collage',
+};
+function arrangeSelectedLayers(layout: LayerLayout) {
+  const selected = selectedObjects();
+  if (busy || selected.length < 2 || selected.some(object => !object.selectable)) return;
+  const selectedSet = new Set(selected);
+  const arranged = (canvas.getObjects() as Layer[]).reverse().filter(object => selectedSet.has(object));
+  canvas.discardActiveObject();
+  const original = arranged.map(object => ({ left: object.left, top: object.top, angle: object.angle, scaleX: object.scaleX, scaleY: object.scaleY }));
+  let bounds = arranged.map(object => object.getBoundingRect());
+  const positions = bounds.map(bound => ({ x: bound.left, y: bound.top }));
+  const columns = Math.max(1, Math.min(arranged.length, 12, Math.round(input('layout-columns').valueAsNumber) || 1));
+  const maxWidth = Math.max(...bounds.map(bound => bound.width));
+  const maxHeight = Math.max(...bounds.map(bound => bound.height));
+  const startLeft = bounds[0].left;
+  const startTop = bounds[0].top;
+  const placeInCells = (cellWidth: number, cellHeight: number, columnCount: number) => {
+    arranged.forEach((_, index) => {
+      const row = Math.floor(index / columnCount);
+      const column = index % columnCount;
+      positions[index] = {
+        x: startLeft + column * cellWidth + (cellWidth - bounds[index].width) / 2,
+        y: startTop + row * cellHeight + (cellHeight - bounds[index].height) / 2,
+      };
+    });
+  };
+  if (layout === 'horizontal' || layout === 'strip' || layout === 'vertical' || layout === 'diagonal-up' || layout === 'diagonal-down') {
+    for (let index = 1; index < arranged.length; index++) {
+      const previous = bounds[index - 1];
+      const current = bounds[index];
+      const previousPosition = positions[index - 1];
+      if (layout === 'horizontal' || layout === 'strip') {
+        positions[index] = { x: previousPosition.x + previous.width, y: previousPosition.y + (previous.height - current.height) / 2 };
+      } else if (layout === 'vertical') {
+        positions[index] = { x: previousPosition.x + (previous.width - current.width) / 2, y: previousPosition.y + previous.height };
+      } else if (layout === 'diagonal-up') {
+        positions[index] = { x: previousPosition.x + previous.width, y: previousPosition.y - current.height };
+      } else {
+        positions[index] = { x: previousPosition.x + previous.width, y: previousPosition.y + previous.height };
+      }
+    }
+  } else if (layout === 'square-grid') {
+    const cellSize = Math.max(maxWidth, maxHeight);
+    placeInCells(cellSize, cellSize, Math.ceil(Math.sqrt(arranged.length)));
+  } else if (layout === 'rectangle-grid') {
+    placeInCells(maxWidth, maxHeight, columns);
+  } else if (layout === 'masonry') {
+    const heights = Array.from({ length: columns }, () => 0);
+    const widths = Array.from({ length: columns }, () => 0);
+    const assignments = arranged.map((_, index) => {
+      const column = heights.indexOf(Math.min(...heights));
+      const y = heights[column];
+      heights[column] += bounds[index].height;
+      widths[column] = Math.max(widths[column], bounds[index].width);
+      return { column, y };
+    });
+    const columnLefts = widths.map((_, index) => startLeft + widths.slice(0, index).reduce((sum, width) => sum + width, 0));
+    assignments.forEach(({ column, y }, index) => {
+      positions[index] = { x: columnLefts[column] + (widths[column] - bounds[index].width) / 2, y: startTop + y };
+    });
+  } else if (layout === 'stack') {
+    arranged.forEach((_, index) => {
+      positions[index] = { x: startLeft + index * 14, y: startTop + index * 14 };
+    });
+  } else if (layout === 'fan' || layout === 'circle') {
+    const center = bounds.reduce((point, bound) => ({ x: point.x + (bound.left + bound.width / 2) / arranged.length, y: point.y + (bound.top + bound.height / 2) / arranged.length }), { x: 0, y: 0 });
+    const radius = Math.max(maxWidth, maxHeight) * (layout === 'fan' ? Math.max(1, arranged.length / Math.PI) : Math.max(0.65, arranged.length / (Math.PI * 2)));
+    const spread = Math.min(120, 14 * (arranged.length - 1));
+    arranged.forEach((object, index) => {
+      const angle = layout === 'fan' ? (index / (arranged.length - 1) - 0.5) * spread : index * 360 / arranged.length - 90;
+      if (layout === 'fan') {
+        object.set('angle', original[index].angle + angle);
+        object.setCoords();
+      }
+      bounds[index] = object.getBoundingRect();
+      const radians = angle * Math.PI / 180;
+      const targetCenter = layout === 'fan'
+        ? { x: center.x + radius * Math.sin(radians), y: center.y + radius * (1 - Math.cos(radians)) }
+        : { x: center.x + radius * Math.cos(radians), y: center.y + radius * Math.sin(radians) };
+      positions[index] = { x: targetCenter.x - bounds[index].width / 2, y: targetCenter.y - bounds[index].height / 2 };
+    });
+  } else if (layout === 'staircase') {
+    for (let index = 1; index < arranged.length; index++) {
+      const previous = bounds[index - 1];
+      const previousPosition = positions[index - 1];
+      positions[index] = index % 2
+        ? { x: previousPosition.x + previous.width, y: previousPosition.y }
+        : { x: previousPosition.x, y: previousPosition.y + previous.height };
+    }
+  } else {
+    const unitWidth = maxWidth;
+    const unitHeight = maxHeight;
+    const cells = [
+      { column: 0, row: 0, columnSpan: 2, rowSpan: 2 },
+      { column: 2, row: 0, columnSpan: 2, rowSpan: 1 },
+      { column: 2, row: 1, columnSpan: 2, rowSpan: 1 },
+      { column: 0, row: 2, columnSpan: 1, rowSpan: 1 },
+      { column: 1, row: 2, columnSpan: 1, rowSpan: 1 },
+      { column: 2, row: 2, columnSpan: 2, rowSpan: 1 },
+    ];
+    arranged.forEach((object, index) => {
+      const cell = cells[index] || { column: (index - cells.length) % 4, row: 3 + Math.floor((index - cells.length) / 4), columnSpan: 1, rowSpan: 1 };
+      const width = unitWidth * cell.columnSpan;
+      const height = unitHeight * cell.rowSpan;
+      const scale = Math.min(width / bounds[index].width, height / bounds[index].height);
+      object.set({ scaleX: object.scaleX * scale, scaleY: object.scaleY * scale });
+      object.setCoords();
+      bounds[index] = object.getBoundingRect();
+      positions[index] = {
+        x: startLeft + cell.column * unitWidth + (width - bounds[index].width) / 2,
+        y: startTop + cell.row * unitHeight + (height - bounds[index].height) / 2,
+      };
+    });
+  }
+  const objects = canvas.getObjects() as Layer[];
+  const layoutBounds = new Map(arranged.map((object, index) => [object, { ...bounds[index], left: positions[index].x, top: positions[index].y }]));
+  const boundsAfterLayout = objects.map(object => layoutBounds.get(object) || object.getBoundingRect());
+  const minLeft = Math.min(...boundsAfterLayout.map(bound => bound.left));
+  const minTop = Math.min(...boundsAfterLayout.map(bound => bound.top));
+  const shiftX = Math.max(0, -minLeft);
+  const shiftY = Math.max(0, -minTop);
+  const width = Math.max(documentWidth, Math.ceil(Math.max(...boundsAfterLayout.map(bound => bound.left + bound.width)) + shiftX));
+  const height = Math.max(documentHeight, Math.ceil(Math.max(...boundsAfterLayout.map(bound => bound.top + bound.height)) + shiftY));
+  if (width > 8192 || height > 8192 || width * height > 32_000_000) {
+    arranged.forEach((object, index) => {
+      object.set(original[index]);
+      object.setCoords();
+    });
+    notify('Không thể sắp xếp vì khung ảnh vượt giới hạn 8192 px mỗi chiều hoặc 32 triệu pixel.');
+    setSelectedObjects(selected);
+    render();
+    return;
+  }
+  arranged.forEach((object, index) => {
+    object.set({ left: object.left + positions[index].x - bounds[index].left + shiftX, top: object.top + positions[index].y - bounds[index].top + shiftY });
+    object.setCoords();
+  });
+  objects.filter(object => !selectedSet.has(object)).forEach(object => {
+    object.set({ left: object.left + shiftX, top: object.top + shiftY });
+    object.setCoords();
+  });
+  documentWidth = width;
+  documentHeight = height;
+  setSelectedObjects(selected);
+  fit();
   canvas.requestRenderAll();
   record();
   render();
@@ -907,6 +1115,16 @@ on('export-confirm', () => {
 on('raise', () => changeObject(object => { canvas.bringObjectForward(object); }));
 on('lower', () => changeObject(object => { canvas.sendObjectBackwards(object); }));
 for (const alignment of alignments) on(`align-layers-${alignment}`, () => alignSelected(alignment));
+on('sort-layers-az', () => sortSelectedLayers(1));
+on('sort-layers-za', () => sortSelectedLayers(-1));
+for (const layout of ['vertical', 'horizontal', 'diagonal-up', 'diagonal-down'] as const) {
+  on(`arrange-layers-${layout}`, () => arrangeSelectedLayers(layout));
+}
+element('layer-layout-preset').addEventListener('change', renderProperties);
+on('apply-layer-layout', () => {
+  const layout = presetLayouts[element<HTMLSelectElement>('layer-layout-preset').value];
+  if (layout) arrangeSelectedLayers(layout);
+});
 element('alignment-target').addEventListener('change', renderProperties);
 on('zoom-in', () => setZoom(zoom * 1.2));
 on('zoom-out', () => setZoom(zoom / 1.2));
@@ -920,19 +1138,19 @@ const numeric = (id: string, update: (object: Layer, value: number) => void, min
   input(id).addEventListener('change', () => {
     const value = input(id).valueAsNumber;
     if (!Number.isFinite(value)) { render(); return; }
-    changeObject(object => update(object, Math.max(min, Math.min(max, value))));
+    changeSelectedObjects(object => update(object, Math.max(min, Math.min(max, value))));
   });
 };
 numeric('pos-x', (object, value) => object.set('left', value));
 numeric('pos-y', (object, value) => object.set('top', value));
 numeric('rotation', (object, value) => object.rotate(value), -360, 360);
 for (const [id, angle] of [['rotate-90', 90], ['rotate-minus-90', -90], ['rotate-180', 180], ['rotate-reset', 0]] as const) {
-  on(id, () => changeObject(object => object.rotate(angle)));
+  on(id, () => changeSelectedObjects(object => object.rotate(angle)));
 }
 numeric('obj-width', (object, value) => object.scaleToWidth(value), 1, 16384);
 numeric('obj-height', (object, value) => object.scaleToHeight(value), 1, 16384);
 numeric('font-size', (object, value) => { if (isText(object)) object.set('fontSize', value); }, 1, 1000);
-input('opacity').addEventListener('input', () => changeObject(object => object.set('opacity', Number(input('opacity').value) / 100), false));
+input('opacity').addEventListener('input', () => changeSelectedObjects(object => object.set('opacity', Number(input('opacity').value) / 100), false));
 input('opacity').addEventListener('change', record);
 input('text-content').addEventListener('input', () => changeObject(object => { if (isText(object)) object.set('text', input('text-content').value); }, false));
 input('text-content').addEventListener('change', record);
